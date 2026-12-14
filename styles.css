@@ -1233,10 +1233,10 @@ img {
   border-radius: 4px;
 }
 
-/* 戰鬥區 + 展示區並排 */
+/* 左：正面展示區 | 中：戰鬥區 | 右：背面展示區 */
 .active-and-showcase {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(236px, 1.15fr) minmax(0, 1fr);
   gap: 10px;
 }
 
@@ -1250,7 +1250,7 @@ img {
 .showcase-strip {
   min-height: 152px;
   display: flex;
-  gap: 8px;
+  gap: 7px;
   overflow-x: auto;
   align-items: center;
   padding: 2px;
@@ -1258,7 +1258,7 @@ img {
 
 .showcase-card {
   position: relative;
-  flex: 0 0 86px;
+  flex: 0 0 78px;
   aspect-ratio: 63 / 88;
   border-radius: 7px;
   overflow: hidden;
@@ -2266,6 +2266,39 @@ img {
   font-size: 13px;
   color: var(--text-secondary);
   line-height: 1.5;
+}
+
+/* 系統警告彈窗 */
+.modal-backdrop--alert {
+  z-index: 220;
+}
+
+.modal-dialog--alert {
+  width: min(360px, 90vw);
+  padding: 26px 24px 22px;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+}
+
+.alert-modal__badge {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: rgba(200, 62, 55, 0.14);
+  color: var(--accent-primary);
+  font-size: 24px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+}
+
+.alert-modal__message {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.45;
 }
 
 /* Toast 提示（右上角不遮手牌） */

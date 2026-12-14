@@ -384,6 +384,15 @@
     <ol id="action-log-list" class="log-list"></ol>
   </aside>
 
+  <!-- 系統提示彈窗（如獎賞卡上限提示） -->
+  <div id="alert-modal" class="modal-backdrop modal-backdrop--alert" hidden role="alertdialog" aria-modal="true" aria-labelledby="alert-modal-message">
+    <div class="modal-dialog modal-dialog--alert">
+      <div class="alert-modal__badge" aria-hidden="true">!</div>
+      <p id="alert-modal-message" class="alert-modal__message"></p>
+      <button id="btn-close-alert-modal" class="btn btn--primary" type="button">確定</button>
+    </div>
+  </div>
+
   <!-- Toast 通知 -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 

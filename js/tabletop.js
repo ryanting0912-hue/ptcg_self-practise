@@ -16,6 +16,8 @@
 
   const SPECIAL_CONDITIONS = ['中毒', '灼傷', '睡眠', '麻痺', '混亂'];
   const MAX_UNDO_STEPS = 50;
+  const MAX_PRIZES = 6;
+  const PRIZE_LIMIT_MSG = '已放置6張獎賞卡！！';
 
   function shuffleArray(arr) {
     const copy = arr.slice();
@@ -92,7 +94,7 @@
     const elDeckMenuTitle = document.getElementById('deck-menu-title');
     const btnCloseDeckMenu = document.getElementById('btn-close-deck-menu');
 
-    // Popover / Browser Modal / Log Drawer
+    // Popover / Browser Modal / Alert Modal / Log Drawer
     const elPopover = document.getElementById('card-action-popover');
     const elBrowserBackdrop = document.getElementById('zone-browser-modal');
     const elBrowserTitle = document.getElementById('zone-modal-title');
@@ -102,8 +104,22 @@
     const elBrowserGrid = document.getElementById('zone-browser-grid');
     const btnBrowserShuffleClose = document.getElementById('btn-browser-shuffle-close');
     const btnCloseBrowser = document.getElementById('btn-close-zone-modal');
+    const elAlertBackdrop = document.getElementById('alert-modal');
+    const elAlertMessage = document.getElementById('alert-modal-message');
+    const btnCloseAlert = document.getElementById('btn-close-alert-modal');
     const elLogDrawer = document.getElementById('log-drawer');
     const elLogList = document.getElementById('action-log-list');
+
+    function showAlert(message) {
+      elAlertMessage.textContent = message;
+      elAlertBackdrop.hidden = false;
+      btnCloseAlert.focus();
+      showToast(message);
+    }
+
+    function closeAlert() {
+      elAlertBackdrop.hidden = true;
+    }
 
     function getPlayer(side) {
       return state ? state.players[side] : null;
@@ -362,16 +378,21 @@
 
     function deckTopToPrize(side) {
       const p = getPlayer(side);
-      if (!p || p.deck.length === 0) {
-        showToast(`${p ? p.label : ''}牌庫沒有卡片可放獎賞卡`);
+      if (!p) return;
+      if (p.prizes.length >= MAX_PRIZES) {
+        showAlert(PRIZE_LIMIT_MSG);
+        return;
+      }
+      if (p.deck.length === 0) {
+        showToast(`${p.label} 牌庫沒有卡片可放獎賞卡`);
         return;
       }
       pushUndo();
       const top = p.deck.shift();
       p.prizes.push({ ...top, faceUp: false });
-      addLog(`[${p.label}] 從牌庫頂放一張獎賞卡`);
+      addLog(`[${p.label}] 從牌庫頂放一張獎賞卡（${p.prizes.length}/${MAX_PRIZES}）`);
       render();
-      showToast(`${p.label} 已放一張獎賞卡`);
+      showToast(`${p.label} 已放一張獎賞卡（${p.prizes.length}/${MAX_PRIZES}）`);
     }
 
     function drawToShowcase(side, { fromBottom = false, faceUp = true }) {
@@ -443,7 +464,7 @@
     }
 
     // =====================================================================
-    // 展示區批次與翻面操作
+    // 展示區批次與翻面操作（支援正面／背面兩區獨立操作）
     // =====================================================================
     function toggleShowcaseCardFace(side, uid) {
       const p = getPlayer(side);
@@ -452,35 +473,45 @@
       if (!target) return;
       pushUndo();
       target.faceUp = !target.faceUp;
-      addLog(`[${p.label}] 展示區卡片${target.faceUp ? `翻開正面（${target.card.name_tw}）` : '蓋回背面'}`);
+      addLog(`[${p.label}] 展示區卡片${target.faceUp ? `翻轉至正面展示區（${target.card.name_tw}）` : '蓋回至背面展示區'}`);
       render();
     }
 
-    function flipAllShowcaseFaceUp(side) {
+    function flipShowcaseGroup(side, targetFaceUp) {
       const p = getPlayer(side);
-      if (!p || p.showcase.length === 0) return;
+      if (!p) return;
+      const targets = p.showcase.filter((c) => c.faceUp !== targetFaceUp);
+      if (targets.length === 0) return;
       pushUndo();
-      p.showcase.forEach((c) => {
-        c.faceUp = true;
+      targets.forEach((c) => {
+        c.faceUp = targetFaceUp;
       });
-      addLog(`[${p.label}] 將展示區全部 ${p.showcase.length} 張翻開正面`);
+      addLog(`[${p.label}] 將${targetFaceUp ? '背面' : '正面'}展示區全部 ${targets.length} 張${targetFaceUp ? '翻至正面展示區' : '蓋回背面展示區'}`);
       render();
     }
 
-    function moveAllShowcase(side, dest) {
+    function moveShowcaseGroup(side, dest, faceFilter) {
       const p = getPlayer(side);
-      if (!p || p.showcase.length === 0) return;
+      if (!p) return;
+      const matched = [];
+      const remaining = [];
+      p.showcase.forEach((c) => {
+        if (c.faceUp === faceFilter) matched.push({ uid: c.uid, card: c.card });
+        else remaining.push(c);
+      });
+      if (matched.length === 0) return;
       pushUndo();
-      const cards = p.showcase.splice(0).map((c) => ({ uid: c.uid, card: c.card }));
+      p.showcase = remaining;
+      const zoneName = faceFilter ? '正面展示區' : '背面展示區';
       if (dest === 'hand') {
-        p.hand.push(...cards);
-        addLog(`[${p.label}] 展示區全部 ${cards.length} 張加入手牌`);
+        p.hand.push(...matched);
+        addLog(`[${p.label}] ${zoneName}全部 ${matched.length} 張加入手牌`);
       } else if (dest === 'discard') {
-        p.discard.push(...cards);
-        addLog(`[${p.label}] 展示區全部 ${cards.length} 張丟入棄牌區`);
+        p.discard.push(...matched);
+        addLog(`[${p.label}] ${zoneName}全部 ${matched.length} 張丟入棄牌區`);
       } else if (dest === 'deck-shuffle') {
-        p.deck = shuffleArray(p.deck.concat(cards));
-        addLog(`[${p.label}] 展示區全部 ${cards.length} 張洗回牌庫`);
+        p.deck = shuffleArray(p.deck.concat(matched));
+        addLog(`[${p.label}] ${zoneName}全部 ${matched.length} 張洗回牌庫`);
       }
       render();
     }
@@ -635,6 +666,11 @@
       if (!state) return;
       const p = getPlayer(side);
       if (!p) return;
+
+      if (target === 'prizes' && source !== 'prizes' && p.prizes.length >= MAX_PRIZES) {
+        showAlert(PRIZE_LIMIT_MSG);
+        return;
+      }
 
       pushUndo();
       const item = removeCardFromSource(side, source, uid);
@@ -867,6 +903,7 @@
 
       if (source !== 'showcase') {
         actions.push({ label: '放到正面展示區', onClick: () => moveSingleCard(side, source, item.uid, 'showcase-faceup') });
+        actions.push({ label: '放到背面展示區', onClick: () => moveSingleCard(side, source, item.uid, 'showcase-facedown') });
       }
 
       actions.push({ divider: true });
@@ -1265,7 +1302,7 @@
 
       const prizesHead = document.createElement('div');
       prizesHead.className = 'zone-panel__head';
-      prizesHead.innerHTML = `<span class="zone-panel__title">獎賞卡 <strong>${p.prizes.length}</strong></span>`;
+      prizesHead.innerHTML = `<span class="zone-panel__title">獎賞卡 <strong>${p.prizes.length}</strong>/${MAX_PRIZES}</span>`;
       const prizesActions = document.createElement('div');
       prizesActions.className = 'zone-panel__head-actions';
 
@@ -1286,7 +1323,7 @@
         openBrowserModal({
           side,
           type: 'prizes',
-          title: `${p.label} 獎賞卡（剩餘 ${p.prizes.length} 張）`,
+          title: `${p.label} 獎賞卡（剩餘 ${p.prizes.length}/${MAX_PRIZES} 張）`,
           subtitle: '點擊卡片可拿取至手牌或移至其他區域。',
           showShuffleClose: false,
         });
@@ -1341,15 +1378,98 @@
       prizesPanel.appendChild(prizesGrid);
       colLeft.appendChild(prizesPanel);
 
-      // --- 中欄：戰鬥區 + 展示區 + 備戰區 ---
+      // --- 中欄：左正面展示區 + 中戰鬥區 + 右背面展示區 + 備戰區 ---
       const colCenter = document.createElement('div');
       colCenter.className = 'side-col';
 
-      // 戰鬥區 + 展示區並排容器
       const activeShowcaseRow = document.createElement('div');
       activeShowcaseRow.className = 'active-and-showcase';
 
-      // 戰鬥區面板
+      function buildShowcasePanel(isFaceUp) {
+        const cards = p.showcase.filter((sc) => sc.faceUp === isFaceUp);
+        const panel = document.createElement('div');
+        panel.className = 'zone-panel';
+        panel.dataset[isFaceUp ? 'showcaseFaceup' : 'showcaseFacedown'] = side;
+        bindDropTarget(panel, side, isFaceUp ? 'showcase-faceup' : 'showcase-facedown');
+
+        const head = document.createElement('div');
+        head.className = 'zone-panel__head';
+        head.innerHTML = `<span class="zone-panel__title">${isFaceUp ? '正面展示區' : '背面展示區'} <strong>${cards.length}</strong></span>`;
+
+        if (cards.length > 0) {
+          const actions = document.createElement('div');
+          actions.className = 'zone-panel__head-actions';
+          const batchBtns = isFaceUp
+            ? [
+                { label: '全蓋背', fn: () => flipShowcaseGroup(side, false) },
+                { label: '全進手', fn: () => moveShowcaseGroup(side, 'hand', true) },
+                { label: '全棄牌', fn: () => moveShowcaseGroup(side, 'discard', true) },
+                { label: '全洗回', fn: () => moveShowcaseGroup(side, 'deck-shuffle', true) },
+              ]
+            : [
+                { label: '全翻正', fn: () => flipShowcaseGroup(side, true) },
+                { label: '全進手', fn: () => moveShowcaseGroup(side, 'hand', false) },
+                { label: '全棄牌', fn: () => moveShowcaseGroup(side, 'discard', false) },
+                { label: '全洗回', fn: () => moveShowcaseGroup(side, 'deck-shuffle', false) },
+              ];
+          batchBtns.forEach((a) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'mini-btn';
+            b.textContent = a.label;
+            b.addEventListener('click', a.fn);
+            actions.appendChild(b);
+          });
+          head.appendChild(actions);
+        }
+        panel.appendChild(head);
+
+        const strip = document.createElement('div');
+        strip.className = 'showcase-strip';
+        if (cards.length === 0) {
+          const ph = document.createElement('div');
+          ph.className = 'slot-placeholder';
+          ph.innerHTML = isFaceUp
+            ? '<strong>正面展示區</strong><span>正面公開卡片</span>'
+            : '<strong>背面展示區</strong><span>蓋牌展示卡片</span>';
+          strip.appendChild(ph);
+        } else {
+          cards.forEach((sc) => {
+            const cardEl = document.createElement('div');
+            cardEl.className = 'showcase-card';
+            cardEl.title = isFaceUp ? `${sc.card.name_tw}（正面展示・點擊操作）` : '背面展示卡（點擊翻開或移動）';
+
+            if (isFaceUp) {
+              const img = document.createElement('img');
+              global.DeckLoader.attachImageFallback(img, sc.card);
+              cardEl.appendChild(img);
+            } else {
+              const back = document.createElement('div');
+              back.className = 'card-back-art card-back-art--prize';
+              cardEl.appendChild(back);
+            }
+
+            const scTag = document.createElement('span');
+            scTag.className = 'showcase-tag';
+            scTag.textContent = isFaceUp ? '正面' : '背面';
+            cardEl.appendChild(scTag);
+
+            cardEl.addEventListener('click', (ev) => {
+              const titleText = isFaceUp ? `正面展示區：${sc.card.name_tw}` : '背面展示區（蓋牌）';
+              openPopover(ev, titleText, buildCardMoveActions(side, 'showcase', sc, { faceUp: isFaceUp }));
+            });
+            cardEl.addEventListener('contextmenu', (ev) => {
+              ev.preventDefault();
+              cardModal.open(sc.card);
+            });
+            strip.appendChild(cardEl);
+          });
+        }
+        panel.appendChild(strip);
+        return panel;
+      }
+
+      // 戰鬥區面板（置於正、反面展示區正中央）
       const activePanel = document.createElement('div');
       activePanel.className = 'zone-panel';
       bindDropTarget(activePanel, side, 'active');
@@ -1385,79 +1505,10 @@
       }
       activePanel.appendChild(activeSlot);
 
-      // 展示區面板（正面／背面展示區）
-      const showcasePanel = document.createElement('div');
-      showcasePanel.className = 'zone-panel';
-      showcasePanel.dataset.showcaseZone = side;
-      bindDropTarget(showcasePanel, side, 'showcase-faceup');
-
-      const showcaseHead = document.createElement('div');
-      showcaseHead.className = 'zone-panel__head';
-      showcaseHead.innerHTML = `<span class="zone-panel__title">展示區（正／背面） <strong>${p.showcase.length}</strong></span>`;
-
-      if (p.showcase.length > 0) {
-        const scActions = document.createElement('div');
-        scActions.className = 'zone-panel__head-actions';
-        [
-          { label: '全翻正', fn: () => flipAllShowcaseFaceUp(side) },
-          { label: '全進手牌', fn: () => moveAllShowcase(side, 'hand') },
-          { label: '全棄牌', fn: () => moveAllShowcase(side, 'discard') },
-          { label: '全洗回', fn: () => moveAllShowcase(side, 'deck-shuffle') },
-        ].forEach((a) => {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'mini-btn';
-          b.textContent = a.label;
-          b.addEventListener('click', a.fn);
-          scActions.appendChild(b);
-        });
-        showcaseHead.appendChild(scActions);
-      }
-      showcasePanel.appendChild(showcaseHead);
-
-      const showcaseStrip = document.createElement('div');
-      showcaseStrip.className = 'showcase-strip';
-      if (p.showcase.length === 0) {
-        const ph = document.createElement('div');
-        ph.className = 'slot-placeholder';
-        ph.innerHTML = '<strong>正／背面展示區</strong><span>從牌庫選單抽卡至此進行檢定或選花</span>';
-        showcaseStrip.appendChild(ph);
-      } else {
-        p.showcase.forEach((sc) => {
-          const cardEl = document.createElement('div');
-          cardEl.className = 'showcase-card';
-          cardEl.title = sc.faceUp ? `${sc.card.name_tw}（正面展示・點擊操作）` : '背面展示卡（點擊翻開或移動）';
-
-          if (sc.faceUp) {
-            const img = document.createElement('img');
-            global.DeckLoader.attachImageFallback(img, sc.card);
-            cardEl.appendChild(img);
-          } else {
-            const back = document.createElement('div');
-            back.className = 'card-back-art card-back-art--prize';
-            cardEl.appendChild(back);
-          }
-
-          const scTag = document.createElement('span');
-          scTag.className = 'showcase-tag';
-          scTag.textContent = sc.faceUp ? '正面' : '背面';
-          cardEl.appendChild(scTag);
-
-          cardEl.addEventListener('click', (ev) => {
-            const titleText = sc.faceUp ? `展示區（正面）：${sc.card.name_tw}` : '展示區（背面卡片）';
-            openPopover(ev, titleText, buildCardMoveActions(side, 'showcase', sc, { faceUp: sc.faceUp }));
-          });
-          cardEl.addEventListener('contextmenu', (ev) => {
-            ev.preventDefault();
-            cardModal.open(sc.card);
-          });
-          showcaseStrip.appendChild(cardEl);
-        });
-      }
-      showcasePanel.appendChild(showcaseStrip);
-
+      // 左：正面展示區 | 中：戰鬥區 | 右：背面展示區
+      activeShowcaseRow.appendChild(buildShowcasePanel(true));
       activeShowcaseRow.appendChild(activePanel);
-      activeShowcaseRow.appendChild(showcasePanel);
+      activeShowcaseRow.appendChild(buildShowcasePanel(false));
 
       // 備戰區面板
       const benchPanel = document.createElement('div');
@@ -1825,8 +1876,14 @@
         });
       });
 
+      btnCloseAlert.addEventListener('click', closeAlert);
+      elAlertBackdrop.addEventListener('click', (ev) => {
+        if (ev.target === elAlertBackdrop) closeAlert();
+      });
+
       document.addEventListener('keydown', (ev) => {
         if (ev.key === 'Escape') {
+          if (!elAlertBackdrop.hidden) closeAlert();
           closePopover();
           closeDeckMenu();
           if (!elBrowserBackdrop.hidden) closeBrowserModal();
