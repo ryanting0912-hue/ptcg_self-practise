@@ -1336,10 +1336,10 @@ img {
   border-radius: 4px;
 }
 
-/* 左：正面展示區 | 中：戰鬥區 | 右：背面展示區 */
+/* 左：戰鬥區（較大） | 右：展示區（較小，恆以正面顯示） */
 .active-and-showcase {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(236px, 1.15fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.85fr);
   gap: 10px;
 }
 
