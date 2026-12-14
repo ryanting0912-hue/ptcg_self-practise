@@ -1,1 +1,395 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PTCG 單人與雙邊模擬對戰室 — 奶爸工作室牌組讀取</title>
+  <meta name="description" content="輸入奶爸工作室（ptcgtw.shop）牌組連結或代碼，立即讀取一模一樣的 60 張繁中寶可夢卡牌牌組，支援單人練習與雙邊模擬對戰操作。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Ccircle cx='14' cy='14' r='12' fill='%23FAF8F4' stroke='%231C2220' stroke-width='2.2'/%3E%3Cpath d='M2.6 13A11.5 11.5 0 0 1 25.4 13Z' fill='%23C83E37'/%3E%3Cpath d='M2.5 14H25.5' stroke='%231C2220' stroke-width='2.2'/%3E%3Ccircle cx='14' cy='14' r='4' fill='%23FAF8F4' stroke='%231C2220' stroke-width='2.2'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- 頂部導覽列 -->
+  <header class="top-nav">
+    <div class="top-nav__inner">
+      <div class="brand">
+        <div class="brand__mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" width="26" height="26" fill="none">
+            <circle cx="14" cy="14" r="12" stroke="currentColor" stroke-width="2.2" />
+            <path d="M2.5 14H25.5" stroke="currentColor" stroke-width="2.2" />
+            <circle cx="14" cy="14" r="4" fill="#FAF8F4" stroke="currentColor" stroke-width="2.2" />
+            <path d="M2.6 13A11.5 11.5 0 0 1 25.4 13Z" fill="#C83E37" />
+          </svg>
+        </div>
+        <div class="brand__text">
+          <span class="brand__name">PTCG 模擬對戰室</span>
+          <span class="brand__sub">支援奶爸工作室牌組連結・單人／雙邊自練</span>
+        </div>
+      </div>
 
+      <nav class="mode-tabs" role="tablist" aria-label="主要功能切換">
+        <button id="tab-deck" class="mode-tab is-active" role="tab" aria-selected="true" data-view="deck">
+          <span class="mode-tab__step">1</span>
+          讀取與檢視牌組
+        </button>
+        <button id="tab-table" class="mode-tab" role="tab" aria-selected="false" data-view="table" disabled>
+          <span class="mode-tab__step">2</span>
+          模擬對戰桌面
+          <span id="nav-deck-badge" class="nav-deck-badge" hidden></span>
+        </button>
+      </nav>
+
+      <div class="top-nav__actions">
+        <button id="btn-import-json-nav" class="btn btn--ghost btn--sm" type="button" title="從本機匯入先前儲存的牌組 JSON">
+          匯入 JSON
+        </button>
+        <input id="input-json-file" type="file" accept=".json,application/json" hidden />
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <!-- ========================================================= -->
+    <!-- 檢視 1：牌組讀取與預覽（支援單副檢視與雙邊 P1 / P2 配置）     -->
+    <!-- ========================================================= -->
+    <section id="view-deck" class="view-section is-visible" aria-labelledby="deck-view-heading">
+      <div class="deck-shell">
+        <!-- 匯入面板 -->
+        <section class="import-panel">
+          <div class="import-panel__header">
+            <div>
+              <h1 id="deck-view-heading" class="page-title">匯入奶爸工作室牌組</h1>
+              <p class="page-subtitle">
+                貼上從 <strong>奶爸工作室 (ptcgtw.shop)</strong> 複製的牌組分享連結或代碼，系統將完整還原 60 張卡片，並可分別指派給 <strong>我方 (P1)</strong> 與 <strong>對手 (P2)</strong> 進行雙邊模擬對戰。
+              </p>
+            </div>
+            <div class="import-panel__quick">
+              <button id="btn-try-sample" class="btn btn--subtle btn--sm" type="button">
+                單副範例：LA85986
+              </button>
+              <button id="btn-try-dual-sample" class="btn btn--subtle btn--sm" type="button">
+                雙邊範例：QN93459 vs UH19340
+              </button>
+            </div>
+          </div>
+
+          <form id="deck-import-form" class="import-form" novalidate>
+            <label for="deck-url-input" class="sr-only">奶爸工作室牌組連結或代碼</label>
+            <div class="import-target-switch" role="group" aria-label="讀取後指派給">
+              <button id="btn-target-p1" class="target-pill is-active" type="button" data-target-slot="p1">讀入我方 P1</button>
+              <button id="btn-target-p2" class="target-pill" type="button" data-target-slot="p2">讀入對手 P2</button>
+            </div>
+            <div class="import-input-group">
+              <input
+                id="deck-url-input"
+                class="import-input"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="貼上連結（如 https://ptcgtw.shop/?s=QN93459）或牌組代碼"
+              />
+              <button id="btn-clear-input" class="input-clear-btn" type="button" aria-label="清除輸入" hidden>×</button>
+            </div>
+            <button id="btn-load-deck" class="btn btn--primary btn--lg" type="submit">
+              <span class="btn__label">讀取牌組</span>
+            </button>
+          </form>
+
+          <div id="import-status" class="status-banner" role="status" aria-live="polite" hidden></div>
+
+          <!-- 雙邊牌組槽位配置列 -->
+          <div class="dual-slots-bar" aria-label="雙方牌組配置">
+            <div id="slot-card-p1" class="slot-card is-selected" data-slot="p1">
+              <div class="slot-card__head">
+                <span class="slot-tag slot-tag--p1">我方 P1</span>
+                <span id="slot-p1-count" class="slot-card__count">尚未載入</span>
+              </div>
+              <div id="slot-p1-name" class="slot-card__name">請貼上奶爸工作室牌組連結</div>
+              <div class="slot-card__actions">
+                <button id="btn-preview-p1" class="mini-btn mini-btn--light" type="button" disabled>檢視牌表</button>
+                <button id="btn-swap-slots" class="mini-btn mini-btn--light" type="button" title="互換 P1 與 P2 牌組" disabled>⇄ 互換</button>
+              </div>
+            </div>
+
+            <div class="dual-slots-vs">
+              <span class="vs-badge">VS</span>
+              <div class="dual-launch-stack">
+                <button id="btn-launch-solo" class="btn btn--subtle btn--sm" type="button" disabled>
+                  單人練習 (P1)
+                </button>
+                <button id="btn-launch-dual" class="btn btn--action btn--sm" type="button" disabled>
+                  開始雙邊對戰 →
+                </button>
+              </div>
+            </div>
+
+            <div id="slot-card-p2" class="slot-card" data-slot="p2">
+              <div class="slot-card__head">
+                <span class="slot-tag slot-tag--p2">對手 P2</span>
+                <span id="slot-p2-count" class="slot-card__count">尚未載入</span>
+              </div>
+              <div id="slot-p2-name" class="slot-card__name">可載入另一副牌組進行雙邊對戰</div>
+              <div class="slot-card__actions">
+                <button id="btn-preview-p2" class="mini-btn mini-btn--light" type="button" disabled>檢視牌表</button>
+                <button id="btn-mirror-p1" class="mini-btn mini-btn--light" type="button" title="將 P1 牌組複製給 P2 進行鏡像對戰" disabled>複製 P1 鏡像</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 最近讀取紀錄 -->
+          <div id="recent-decks-bar" class="recent-decks" hidden>
+            <span class="recent-decks__label">最近讀取：</span>
+            <div id="recent-decks-list" class="recent-decks__list"></div>
+          </div>
+        </section>
+
+        <!-- 尚未載入牌組時的空狀態引導 -->
+        <section id="deck-empty-state" class="empty-guide">
+          <div class="empty-guide__steps">
+            <div class="guide-step">
+              <span class="guide-step__num">01</span>
+              <h2 class="guide-step__title">從奶爸工作室取得連結</h2>
+              <p class="guide-step__desc">在奶爸工作室組好牌組後點擊「分享連結(存檔)」，取得 <code>https://ptcgtw.shop/?s=代碼</code> 連結。</p>
+            </div>
+            <div class="guide-step">
+              <span class="guide-step__num">02</span>
+              <h2 class="guide-step__title">載入單副或雙邊牌組</h2>
+              <p class="guide-step__desc">可先讀入我方 P1，再切換「讀入對手 P2」載入第二副牌組，完整還原 60 張卡面與招式文字。</p>
+            </div>
+            <div class="guide-step">
+              <span class="guide-step__num">03</span>
+              <h2 class="guide-step__title">進入單人／雙邊對戰桌面</h2>
+              <p class="guide-step__desc">支援牌庫 8 項完整動作（含正／背面展示區與牌庫底抽牌）、雙方手牌切換、獎賞卡、傷害與異常狀態。</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 牌組預覽與統計區 -->
+        <section id="deck-workspace" class="deck-workspace" hidden>
+          <div class="deck-header-bar">
+            <div class="deck-meta">
+              <div class="deck-meta__title-row">
+                <span id="deck-preview-owner-tag" class="slot-tag slot-tag--p1">我方 P1</span>
+                <h2 id="deck-title" class="deck-meta__title">牌組</h2>
+                <span id="deck-count-pill" class="count-pill">已選 60/60 張</span>
+                <a id="deck-source-link" class="source-link" href="#" target="_blank" rel="noopener noreferrer" hidden>
+                  原奶爸連結 ↗
+                </a>
+              </div>
+              <div id="deck-category-pills" class="category-pills" role="group" aria-label="依類別篩選卡片"></div>
+            </div>
+
+            <div class="deck-cta-group">
+              <button id="btn-enter-table-solo" class="btn btn--subtle btn--lg" type="button">
+                單人練習 (1P)
+              </button>
+              <button id="btn-enter-table-dual" class="btn btn--action btn--lg" type="button">
+                雙邊模擬對戰 →
+              </button>
+            </div>
+          </div>
+
+          <div class="deck-toolbar">
+            <div class="deck-toolbar__left">
+              <div class="segmented" role="group" aria-label="檢視模式">
+                <button id="btn-mode-expanded" class="segmented__btn is-active" type="button" data-display-mode="expanded">
+                  展開全部（逐張排列）
+                </button>
+                <button id="btn-mode-grouped" class="segmented__btn" type="button" data-display-mode="grouped">
+                  合併統計（顯示張數）
+                </button>
+              </div>
+              <div class="zoom-control">
+                <label for="card-size-slider" class="zoom-control__label">卡片大小</label>
+                <input id="card-size-slider" type="range" min="100" max="200" step="10" value="136" />
+              </div>
+            </div>
+
+            <div class="deck-toolbar__right">
+              <button id="btn-copy-decklist" class="btn btn--ghost btn--sm" type="button">複製牌表文字</button>
+              <button id="btn-export-json" class="btn btn--ghost btn--sm" type="button">匯出 JSON</button>
+              <button id="btn-copy-share-link" class="btn btn--ghost btn--sm" type="button">複製本站連結</button>
+            </div>
+          </div>
+
+          <div id="deck-card-grid" class="deck-card-grid" aria-live="polite"></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- 檢視 2：單人／雙邊模擬對戰桌面                               -->
+    <!-- ========================================================= -->
+    <section id="view-table" class="view-section" aria-label="PTCG 模擬對戰桌面">
+      <!-- 桌面控制列 -->
+      <div class="table-toolbar">
+        <div class="table-toolbar__group">
+          <button id="btn-back-to-deck" class="btn btn--ghost btn--sm" type="button">← 牌組頁</button>
+          <div class="segmented" role="group" aria-label="對戰模式">
+            <button id="btn-table-mode-solo" class="segmented__btn is-active" type="button" data-table-mode="solo">單人 1P</button>
+            <button id="btn-table-mode-dual" class="segmented__btn" type="button" data-table-mode="dual">雙邊 2P</button>
+          </div>
+          <div class="turn-box">
+            <span id="turn-counter" class="turn-box__label">第 1 回合</span>
+            <button id="btn-next-turn" class="btn btn--primary btn--sm" type="button" title="結束當前回合並切換至下一回合（自動抽 1 張）">
+              下一回合 (+抽1)
+            </button>
+          </div>
+        </div>
+
+        <div id="dual-perspective-group" class="table-toolbar__group" hidden>
+          <span class="toolbar-label">目前操控：</span>
+          <div class="segmented" role="group" aria-label="切換操控視角">
+            <button id="btn-control-p1" class="segmented__btn is-active" type="button" data-control-side="p1">我方 P1</button>
+            <button id="btn-control-p2" class="segmented__btn" type="button" data-control-side="p2">對手 P2</button>
+          </div>
+        </div>
+
+        <div class="table-toolbar__group">
+          <button id="btn-setup-game" class="btn btn--action btn--sm" type="button" title="重洗並發放 7 張手牌與 6 張獎賞卡">
+            標準開局
+          </button>
+          <button id="btn-mulligan" class="btn btn--subtle btn--sm" type="button" title="將目前操控方手牌洗回牌庫並重抽 7 張">
+            重抽手牌
+          </button>
+          <button id="btn-flip-coin" class="btn btn--subtle btn--sm" type="button">擲硬幣</button>
+          <button id="btn-toggle-bench-size" class="btn btn--subtle btn--sm" type="button" title="切換目前操控方 5 格標準或 8 格大空洞備戰區">
+            備戰：5格
+          </button>
+          <button id="btn-undo" class="btn btn--ghost btn--sm" type="button" disabled>復原</button>
+          <button id="btn-open-log" class="btn btn--ghost btn--sm" type="button">紀錄</button>
+          <button id="btn-reset-table" class="btn btn--danger-ghost btn--sm" type="button">全部重置</button>
+        </div>
+      </div>
+
+      <!-- 桌布主體（動態渲染 1P 或 2P 雙邊場地） -->
+      <div id="playmat-root" class="playmat"></div>
+
+      <!-- 底部手牌區（顯示目前操控方的手牌） -->
+      <section id="hand-tray" class="hand-tray" data-drop-zone="hand" aria-label="手牌區">
+        <div class="hand-tray__bar">
+          <div class="hand-tray__info">
+            <span id="hand-owner-badge" class="slot-tag slot-tag--p1">我方 P1</span>
+            <span class="hand-tray__title">手牌 <strong id="count-hand">0</strong> 張</span>
+            <span id="other-hand-summary" class="other-hand-pill" hidden></span>
+            <span class="hand-tray__tip">點擊卡片開啟操作選單，右鍵放大檢視，或拖曳至場上；點擊牌庫開啟完整 8 項動作</span>
+          </div>
+          <div class="hand-tray__actions">
+            <button id="btn-switch-hand-side" class="mini-btn mini-btn--light" type="button" hidden>切換檢視對方手牌</button>
+            <button id="btn-sort-hand" class="mini-btn mini-btn--light" type="button">依類別排序</button>
+            <button id="btn-discard-hand" class="mini-btn mini-btn--light" type="button">全部棄牌（博士/飛奔）</button>
+            <button id="btn-shuffle-hand-deck" class="mini-btn mini-btn--light" type="button">手牌洗回牌庫</button>
+          </div>
+        </div>
+        <div id="zone-hand" class="hand-cards" data-drop-zone="hand"></div>
+      </section>
+    </section>
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- 牌庫操作懸浮面板（比照奶爸工作室對戰網紅框 8 項動作）         -->
+  <!-- ========================================================= -->
+  <div id="deck-action-menu" class="deck-action-menu" hidden role="menu" aria-label="牌庫操作選單">
+    <div class="deck-action-menu__head">
+      <span id="deck-menu-title" class="deck-action-menu__title">我方 P1 牌庫</span>
+      <button id="btn-close-deck-menu" class="deck-menu-close" type="button" aria-label="關閉">×</button>
+    </div>
+    <div class="deck-menu-row deck-menu-row--3">
+      <button class="deck-menu-btn" type="button" data-deck-action="draw_1">抽一張牌</button>
+      <button class="deck-menu-btn" type="button" data-deck-action="view_deck">看牌庫</button>
+      <button class="deck-menu-btn" type="button" data-deck-action="shuffle_deck">洗牌</button>
+    </div>
+    <div class="deck-menu-row deck-menu-row--1">
+      <button class="deck-menu-btn" type="button" data-deck-action="draw_to_prize">放一張獎賞卡</button>
+    </div>
+    <div class="deck-menu-row deck-menu-row--2">
+      <button class="deck-menu-btn" type="button" data-deck-action="draw_to_showcase_faceup">抽一張卡到正面展示區</button>
+      <button class="deck-menu-btn" type="button" data-deck-action="draw_to_showcase_facedown">抽一張卡到背面展示區</button>
+    </div>
+    <div class="deck-menu-row deck-menu-row--2">
+      <button class="deck-menu-btn" type="button" data-deck-action="draw_bottom_to_showcase_faceup">從牌庫底抽一張到正面展示區</button>
+      <button class="deck-menu-btn" type="button" data-deck-action="draw_bottom_to_showcase_facedown">從牌庫底抽一張到背面展示區</button>
+    </div>
+    <div class="deck-menu-divider"></div>
+    <div class="deck-menu-row deck-menu-row--2">
+      <button class="deck-menu-btn deck-menu-btn--muted" type="button" data-deck-action="draw_n">抽 N 張牌...</button>
+      <button class="deck-menu-btn deck-menu-btn--muted" type="button" data-deck-action="peek_top_n">看牌庫頂 N 張...</button>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 卡片詳細檢視燈箱（點擊任一卡片或右鍵檢視）                    -->
+  <!-- ========================================================= -->
+  <div id="card-detail-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="card-modal-title">
+    <div class="modal-dialog modal-dialog--card">
+      <button id="btn-close-card-modal" class="modal-close" type="button" aria-label="關閉">×</button>
+      <div class="card-detail-layout">
+        <div class="card-detail-media">
+          <img id="card-modal-img" class="card-detail-img" src="" alt="" referrerpolicy="no-referrer" />
+        </div>
+        <div class="card-detail-info">
+          <div class="card-detail-head">
+            <span id="card-modal-type" class="detail-badge"></span>
+            <span id="card-modal-set" class="detail-set"></span>
+          </div>
+          <h3 id="card-modal-title" class="card-detail-name"></h3>
+          <p id="card-modal-alt-names" class="card-detail-alt"></p>
+          <div id="card-modal-body" class="card-detail-body"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 區域瀏覽 Modal（看牌庫 / 棄牌區 / 放逐區 / 獎賞卡 / 附加卡） -->
+  <!-- ========================================================= -->
+  <div id="zone-browser-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="zone-modal-title">
+    <div class="modal-dialog modal-dialog--browser">
+      <div class="browser-head">
+        <div>
+          <h3 id="zone-modal-title" class="browser-title">檢視牌庫</h3>
+          <p id="zone-modal-subtitle" class="browser-subtitle"></p>
+        </div>
+        <div class="browser-head-actions">
+          <button id="btn-browser-shuffle-close" class="btn btn--primary btn--sm" type="button" hidden>完成並洗牌</button>
+          <button id="btn-close-zone-modal" class="modal-close modal-close--inline" type="button" aria-label="關閉">×</button>
+        </div>
+      </div>
+
+      <div id="zone-browser-controls" class="browser-controls">
+        <input id="zone-browser-search" class="browser-search" type="text" placeholder="搜尋卡名（例如：花療環環、古劍豹、神奇糖果）" />
+        <div id="zone-browser-filters" class="browser-filters"></div>
+      </div>
+
+      <div id="zone-browser-grid" class="browser-grid"></div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 卡片快速操作 Popover 選單                                   -->
+  <!-- ========================================================= -->
+  <div id="card-action-popover" class="action-popover" hidden role="menu"></div>
+
+  <!-- ========================================================= -->
+  <!-- 操作紀錄抽屜                                               -->
+  <!-- ========================================================= -->
+  <aside id="log-drawer" class="log-drawer" hidden aria-label="操作紀錄">
+    <div class="log-drawer__head">
+      <h3>操作紀錄</h3>
+      <button id="btn-close-log" class="modal-close modal-close--inline" type="button" aria-label="關閉紀錄">×</button>
+    </div>
+    <ol id="action-log-list" class="log-list"></ol>
+  </aside>
+
+  <!-- Toast 通知 -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="./js/deckLoader.js"></script>
+  <script src="./js/cardModal.js"></script>
+  <script src="./js/tabletop.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
