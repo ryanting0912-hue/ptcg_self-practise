@@ -2,7 +2,6 @@
   "name": "ptcg-self-practise",
   "version": "1.0.0",
   "description": "PTCG 單人牌組讀取與練習工具（相容奶爸工作室 ptcgtw.shop 牌組連結與代碼）",
-  "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js"
