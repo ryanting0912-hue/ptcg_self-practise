@@ -46,6 +46,10 @@
         <button id="btn-import-json-nav" class="btn btn--ghost btn--sm" type="button" title="從本機匯入先前儲存的牌組 JSON">
           匯入 JSON
         </button>
+        <button id="btn-theme-toggle" class="btn btn--ghost btn--sm theme-toggle-btn" type="button" aria-label="切換深色模式">
+          <span class="theme-toggle-btn__icon" aria-hidden="true">🌙</span>
+          <span id="theme-toggle-label">切換深色模式</span>
+        </button>
         <input id="input-json-file" type="file" accept=".json,application/json" hidden />
       </div>
     </div>
@@ -111,6 +115,15 @@
               <div class="slot-card__actions">
                 <button id="btn-preview-p1" class="mini-btn mini-btn--light" type="button" disabled>檢視牌表</button>
                 <button id="btn-swap-slots" class="mini-btn mini-btn--light" type="button" title="互換 P1 與 P2 牌組" disabled>⇄ 互換</button>
+                <button id="btn-delete-p1" class="slot-delete-btn" type="button" title="刪除我方 P1 牌組" aria-label="刪除我方 P1 牌組" disabled>
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                    <path d="M10 11v6"></path>
+                    <path d="M14 11v6"></path>
+                    <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+                  </svg>
+                </button>
               </div>
             </div>
 
@@ -135,6 +148,15 @@
               <div class="slot-card__actions">
                 <button id="btn-preview-p2" class="mini-btn mini-btn--light" type="button" disabled>檢視牌表</button>
                 <button id="btn-mirror-p1" class="mini-btn mini-btn--light" type="button" title="將 P1 牌組複製給 P2 進行鏡像對戰" disabled>複製 P1 鏡像</button>
+                <button id="btn-delete-p2" class="slot-delete-btn" type="button" title="刪除對手 P2 牌組" aria-label="刪除對手 P2 牌組" disabled>
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                    <path d="M10 11v6"></path>
+                    <path d="M14 11v6"></path>
+                    <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+                  </svg>
+                </button>
               </div>
             </div>
           </div>
@@ -391,6 +413,25 @@
       <p id="alert-modal-message" class="alert-modal__message"></p>
       <button id="btn-close-alert-modal" class="btn btn--primary" type="button">確定</button>
     </div>
+  </div>
+
+  <!-- 確認操作彈窗（如刪除當前牌組） -->
+  <div id="confirm-modal" class="modal-backdrop modal-backdrop--alert" hidden role="dialog" aria-modal="true" aria-labelledby="confirm-modal-message">
+    <div class="modal-dialog modal-dialog--alert">
+      <div class="alert-modal__badge" aria-hidden="true">?</div>
+      <p id="confirm-modal-message" class="alert-modal__message">是否刪除當前牌組？</p>
+      <div class="confirm-modal__actions">
+        <button id="btn-confirm-no" class="btn btn--subtle" type="button">否</button>
+        <button id="btn-confirm-yes" class="btn btn--primary" type="button">是</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 多選提示與快捷列 -->
+  <div id="selection-float-bar" class="selection-float-bar" hidden>
+    <span id="selection-float-text" class="selection-float-bar__text"></span>
+    <button id="btn-selection-open-actions" class="btn btn--action btn--sm" type="button">執行動作 ▾</button>
+    <button id="btn-selection-clear" class="btn btn--ghost btn--sm" type="button">取消選取</button>
   </div>
 
   <!-- Toast 通知 -->

@@ -48,6 +48,109 @@
   --font-sans: 'Plus Jakarta Sans', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
+/* 深色模式主題變數（預設淺色，點擊右上角切換） */
+:root[data-theme="dark"] {
+  --bg-page: #111615;
+  --bg-surface: #1a211f;
+  --bg-surface-soft: #212a27;
+  --bg-surface-muted: #2a3431;
+
+  --text-primary: #eef3f0;
+  --text-secondary: #b7c4be;
+  --text-muted: #869690;
+
+  --border-subtle: rgba(238, 243, 240, 0.1);
+  --border-strong: rgba(238, 243, 240, 0.2);
+
+  --p1-bg: rgba(46, 179, 121, 0.2);
+  --p1-fg: #7de4b5;
+  --p2-bg: rgba(74, 152, 219, 0.22);
+  --p2-fg: #99cffc;
+
+  --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 10px 26px rgba(0, 0, 0, 0.42);
+  --shadow-lg: 0 20px 46px rgba(0, 0, 0, 0.58);
+}
+
+:root[data-theme="dark"] .top-nav {
+  background: rgba(22, 28, 26, 0.94);
+}
+
+:root[data-theme="dark"] .import-input:focus {
+  background: #252f2c;
+}
+
+:root[data-theme="dark"] .slot-card.is-selected[data-slot="p1"] {
+  background: rgba(31, 122, 83, 0.16);
+}
+
+:root[data-theme="dark"] .slot-card.is-selected[data-slot="p2"] {
+  background: rgba(39, 88, 130, 0.18);
+}
+
+:root[data-theme="dark"] .btn--subtle:hover:not(:disabled) {
+  background: #34413d;
+}
+
+:root[data-theme="dark"] .status-banner--info {
+  background: rgba(39, 88, 130, 0.24);
+  color: #b4dcff;
+  border-color: rgba(120, 185, 240, 0.28);
+}
+
+:root[data-theme="dark"] .status-banner--success {
+  background: rgba(31, 122, 83, 0.24);
+  color: #96f2c7;
+  border-color: rgba(100, 215, 160, 0.28);
+}
+
+:root[data-theme="dark"] .status-banner--warning {
+  background: rgba(201, 148, 42, 0.22);
+  color: #f6d386;
+  border-color: rgba(235, 185, 80, 0.3);
+}
+
+:root[data-theme="dark"] .status-banner--error {
+  background: rgba(200, 62, 55, 0.24);
+  color: #f7a6a1;
+  border-color: rgba(235, 110, 104, 0.32);
+}
+
+:root[data-theme="dark"] .count-pill {
+  background: rgba(31, 122, 83, 0.24);
+  color: #96f2c7;
+}
+
+:root[data-theme="dark"] .count-pill.is-warning {
+  background: rgba(201, 148, 42, 0.22);
+  color: #f6d386;
+}
+
+:root[data-theme="dark"] .cat-pill.is-active {
+  background: #eef3f0;
+  border-color: #eef3f0;
+  color: #141918;
+}
+
+:root[data-theme="dark"] .hand-tray.is-drop-target {
+  background: #2c281b;
+}
+
+:root[data-theme="dark"] .browser-search {
+  background: var(--bg-surface-soft);
+  color: var(--text-primary);
+}
+
+:root[data-theme="dark"] .deck-card-item,
+:root[data-theme="dark"] .hand-card {
+  background: #252c29;
+}
+
+:root[data-theme="dark"] .toast {
+  background: #eef3f0;
+  color: #141918;
+}
+
 *,
 *::before,
 *::after {
@@ -2336,9 +2439,377 @@ img {
 }
 
 /* ==========================================================================
+   新增功能樣式：深色切換、牌組刪除鈕、GX/VSTAR 翻轉指示物、中央硬幣、多選
+   ========================================================================== */
+.top-nav__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.theme-toggle-btn__icon {
+  font-size: 14px;
+  line-height: 1;
+}
+
+/* 首頁牌組框右下角淺灰色垃圾桶按鈕 */
+.slot-card__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.slot-delete-btn {
+  margin-left: auto;
+  width: 32px;
+  height: 30px;
+  padding: 0;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #a4ada9;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+}
+
+.slot-delete-btn:hover:not(:disabled) {
+  color: var(--accent-primary);
+  background: rgba(200, 62, 55, 0.1);
+  border-color: rgba(200, 62, 55, 0.28);
+}
+
+.slot-delete-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.confirm-modal__actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 4px;
+}
+
+.confirm-modal__actions .btn {
+  min-width: 92px;
+}
+
+/* GX 與 VSTAR 各自獨立標記鈕 */
+.mat-flag-btn--gx {
+  background: linear-gradient(135deg, #222629 0% 52%, #b5ad14 52% 100%);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
+}
+
+/* 左側 GX / VSTAR 指示物軌道 + 玩家半場（對應圖二左側紅框） */
+.half-with-markers {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+
+.marker-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 10px 6px;
+}
+
+.flip-marker {
+  width: 102px;
+  height: 66px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  perspective: 700px;
+  position: relative;
+  display: block;
+}
+
+.flip-marker--vstar {
+  height: 58px;
+}
+
+.flip-marker__inner {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.56s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.flip-marker:hover .flip-marker__inner {
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.45));
+}
+
+.flip-marker.is-flipped .flip-marker__inner {
+  transform: rotateY(180deg);
+}
+
+.flip-marker__face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.flip-marker__face img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.42));
+  pointer-events: none;
+}
+
+.flip-marker__face--back {
+  transform: rotateY(180deg);
+}
+
+.flip-marker__caption {
+  display: block;
+  margin-top: 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--mat-text-muted);
+  text-align: center;
+  letter-spacing: 0.02em;
+}
+
+/* 中央分界帶：左競技場 | 中硬幣（圖二紅圈） | 右換邊控制 */
+.divider-row-wrap {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+
+.center-divider-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+}
+
+.divider-center-actions {
+  justify-content: flex-end;
+}
+
+.coin-widget {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.coin-3d {
+  width: 68px;
+  height: 68px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  perspective: 750px;
+  display: block;
+}
+
+.coin-3d__inner {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.25s ease;
+  will-change: transform;
+}
+
+.coin-3d:hover .coin-3d__inner {
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.48));
+}
+
+.coin-3d.is-tails .coin-3d__inner {
+  transform: rotateY(180deg);
+}
+
+.coin-3d.is-flipping-heads .coin-3d__inner {
+  animation: coin-flip-heads 0.82s cubic-bezier(0.22, 0.85, 0.32, 1) forwards;
+}
+
+.coin-3d.is-flipping-tails .coin-3d__inner {
+  animation: coin-flip-tails 0.82s cubic-bezier(0.22, 0.85, 0.32, 1) forwards;
+}
+
+@keyframes coin-flip-heads {
+  0%   { transform: rotateY(0deg) scale(1); }
+  45%  { transform: rotateY(540deg) scale(1.18); }
+  100% { transform: rotateY(1080deg) scale(1); }
+}
+
+@keyframes coin-flip-tails {
+  0%   { transform: rotateY(0deg) scale(1); }
+  45%  { transform: rotateY(630deg) scale(1.18); }
+  100% { transform: rotateY(1260deg) scale(1); }
+}
+
+.coin-3d__face {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.coin-3d__face img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.48));
+  pointer-events: none;
+}
+
+.coin-3d__face--back {
+  transform: rotateY(180deg);
+}
+
+.coin-3d__back-label {
+  position: absolute;
+  font-size: 13px;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.86);
+  letter-spacing: 0.08em;
+  pointer-events: none;
+}
+
+.coin-result-pill {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #f3c46b;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.coin-result-pill--heads {
+  background: rgba(38, 148, 84, 0.34);
+  color: #a4f7cb;
+}
+
+.coin-result-pill--tails {
+  background: rgba(15, 18, 20, 0.72);
+  color: #e2e8e5;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+/* 多選卡片高亮與勾選角標 */
+.is-selected-card {
+  outline: 3px solid #f4c44e !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(244, 196, 78, 0.28), 0 10px 22px rgba(0, 0, 0, 0.34) !important;
+  transform: translateY(-4px);
+  z-index: 6;
+}
+
+.hand-card.is-selected-card {
+  transform: translateY(-12px) scale(1.04);
+}
+
+.select-check-badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #f4c44e;
+  color: #1a1812;
+  font-size: 11.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  z-index: 8;
+  pointer-events: none;
+}
+
+/* 多選浮動快捷列 */
+.selection-float-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 155;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1.5px solid var(--accent-gold);
+  border-radius: 999px;
+  padding: 7px 14px;
+  box-shadow: var(--shadow-lg);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 94vw;
+}
+
+.selection-float-bar[hidden] {
+  display: none;
+}
+
+.selection-float-bar__text {
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
    響應式調整
    ========================================================================== */
 @media (max-width: 1120px) {
+  .half-with-markers,
+  .divider-row-wrap {
+    grid-template-columns: 1fr;
+  }
+
+  .divider-row-spacer {
+    display: none;
+  }
+
+  .marker-rail {
+    flex-direction: row;
+    padding: 4px 0;
+  }
+
+  .center-divider-bar {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+
+  .divider-center-actions {
+    justify-content: center;
+  }
+
   .side-grid {
     grid-template-columns: 1fr;
   }
@@ -2383,3 +2854,4 @@ img {
     margin: 0 auto;
   }
 }
+

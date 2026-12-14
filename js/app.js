@@ -57,10 +57,86 @@
   const slotP2Name = document.getElementById('slot-p2-name');
   const btnPreviewP1 = document.getElementById('btn-preview-p1');
   const btnPreviewP2 = document.getElementById('btn-preview-p2');
+  const btnDeleteP1 = document.getElementById('btn-delete-p1');
+  const btnDeleteP2 = document.getElementById('btn-delete-p2');
   const btnSwapSlots = document.getElementById('btn-swap-slots');
   const btnMirrorP1 = document.getElementById('btn-mirror-p1');
   const btnLaunchSolo = document.getElementById('btn-launch-solo');
   const btnLaunchDual = document.getElementById('btn-launch-dual');
+
+  // 主題切換與刪除確認彈窗 DOM
+  const btnThemeToggle = document.getElementById('btn-theme-toggle');
+  const elThemeToggleLabel = document.getElementById('theme-toggle-label');
+  const elConfirmBackdrop = document.getElementById('confirm-modal');
+  const elConfirmMessage = document.getElementById('confirm-modal-message');
+  const btnConfirmYes = document.getElementById('btn-confirm-yes');
+  const btnConfirmNo = document.getElementById('btn-confirm-no');
+  let pendingDeleteSlot = null;
+
+  const THEME_STORAGE_KEY = 'ptcg_theme_mode_v1';
+
+  function applyTheme(mode) {
+    const isDark = mode === 'dark';
+    document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+    const iconEl = btnThemeToggle.querySelector('.theme-toggle-btn__icon');
+    if (iconEl) iconEl.textContent = isDark ? '☀️' : '🌙';
+    elThemeToggleLabel.textContent = isDark ? '切換淺色模式' : '切換深色模式';
+    btnThemeToggle.setAttribute('aria-label', isDark ? '切換淺色模式' : '切換深色模式');
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light');
+    } catch (_) {
+      // 忽略本機儲存限制
+    }
+  }
+
+  function initTheme() {
+    let saved = 'light';
+    try {
+      const raw = localStorage.getItem(THEME_STORAGE_KEY);
+      if (raw === 'dark' || raw === 'light') saved = raw;
+    } catch (_) {
+      saved = 'light';
+    }
+    applyTheme(saved);
+  }
+
+  function openDeleteConfirm(slot) {
+    if (!decks[slot]) return;
+    pendingDeleteSlot = slot;
+    elConfirmMessage.textContent = '是否刪除當前牌組？';
+    elConfirmBackdrop.hidden = false;
+    btnConfirmYes.focus();
+  }
+
+  function closeDeleteConfirm() {
+    elConfirmBackdrop.hidden = true;
+    pendingDeleteSlot = null;
+  }
+
+  function performDeleteSlot(slot) {
+    if (!slot || !decks[slot]) return;
+    const slotLabel = slot === 'p1' ? '我方 P1' : '對手 P2';
+    decks[slot] = null;
+
+    if (previewSlot === slot) {
+      previewSlot = decks.p1 ? 'p1' : (decks.p2 ? 'p2' : 'p1');
+    }
+
+    if (typeof tabletop.clearMatch === 'function') {
+      tabletop.clearMatch();
+    }
+
+    syncUrlParams();
+    renderSlotsSummary();
+    renderPreviewWorkspace(previewSlot);
+
+    if (!decks.p1 && !decks.p2) {
+      setStatus(null, '');
+    } else {
+      setStatus('info', `已刪除 ${slotLabel} 牌組。`);
+    }
+    showToast(`已刪除 ${slotLabel} 當前牌組`);
+  }
 
   const recentBar = document.getElementById('recent-decks-bar');
   const recentList = document.getElementById('recent-decks-list');
@@ -134,10 +210,12 @@
       slotP1Count.textContent = `${decks.p1.stats.totalCount} 張 · ${decks.p1.stats.uniqueCount} 種`;
       slotP1Name.textContent = `${decks.p1.code}${lead ? `（${lead}…）` : ''}`;
       btnPreviewP1.disabled = false;
+      btnDeleteP1.disabled = false;
     } else {
       slotP1Count.textContent = '尚未載入';
       slotP1Name.textContent = '請貼上奶爸工作室牌組連結';
       btnPreviewP1.disabled = true;
+      btnDeleteP1.disabled = true;
     }
 
     if (decks.p2) {
@@ -145,10 +223,12 @@
       slotP2Count.textContent = `${decks.p2.stats.totalCount} 張 · ${decks.p2.stats.uniqueCount} 種`;
       slotP2Name.textContent = `${decks.p2.code}${lead ? `（${lead}…）` : ''}`;
       btnPreviewP2.disabled = false;
+      btnDeleteP2.disabled = false;
     } else {
       slotP2Count.textContent = '尚未載入';
       slotP2Name.textContent = '可載入另一副牌組進行雙邊對戰';
       btnPreviewP2.disabled = true;
+      btnDeleteP2.disabled = true;
     }
 
     const hasP1 = Boolean(decks.p1);
@@ -465,6 +545,35 @@
     renderPreviewWorkspace('p2');
   });
 
+  btnDeleteP1.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    openDeleteConfirm('p1');
+  });
+  btnDeleteP2.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    openDeleteConfirm('p2');
+  });
+
+  btnConfirmYes.addEventListener('click', () => {
+    const slot = pendingDeleteSlot;
+    closeDeleteConfirm();
+    performDeleteSlot(slot);
+  });
+  btnConfirmNo.addEventListener('click', closeDeleteConfirm);
+  elConfirmBackdrop.addEventListener('click', (ev) => {
+    if (ev.target === elConfirmBackdrop) closeDeleteConfirm();
+  });
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape' && !elConfirmBackdrop.hidden) {
+      closeDeleteConfirm();
+    }
+  });
+
+  btnThemeToggle.addEventListener('click', () => {
+    const isDark = document.documentElement.dataset.theme === 'dark';
+    applyTheme(isDark ? 'light' : 'dark');
+  });
+
   btnSwapSlots.addEventListener('click', () => {
     const tmp = decks.p1;
     decks.p1 = decks.p2;
@@ -582,7 +691,8 @@
     }
   });
 
-  // 初始化：渲染最近紀錄 + 檢查網址參數 (?s=P1代碼&p2=P2代碼)
+  // 初始化：主題（預設淺色）、渲染最近紀錄 + 檢查網址參數 (?s=P1代碼&p2=P2代碼)
+  initTheme();
   renderSlotsSummary();
   renderRecentDecks();
   const initialParams = new URLSearchParams(window.location.search);
