@@ -1486,6 +1486,40 @@ img {
   border: 1px solid rgba(243, 196, 107, 0.45);
 }
 
+.unit-action-badges {
+  position: absolute;
+  inset: 6px 4px auto 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.unit-action-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #fff;
+  border: 1.5px solid rgba(255, 255, 255, 0.88);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.48);
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.unit-action-badge--ability {
+  background: rgba(25, 118, 210, 0.94);
+}
+
+.unit-action-badge--attack {
+  background: rgba(208, 56, 44, 0.94);
+}
+
 .pokemon-controls {
   display: flex;
   flex-direction: column;

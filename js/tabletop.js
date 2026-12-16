@@ -975,10 +975,28 @@
     // =====================================================================
     // 回合與手牌批次動作
     // =====================================================================
+    function resetAllUnitTurnBadges() {
+      ['p1', 'p2'].forEach((s) => {
+        const pl = getPlayer(s);
+        if (!pl) return;
+        if (pl.active) {
+          pl.active.usedAbility = false;
+          pl.active.usedAttack = false;
+        }
+        pl.bench.forEach((b) => {
+          if (b) {
+            b.usedAbility = false;
+            b.usedAttack = false;
+          }
+        });
+      });
+    }
+
     function nextTurn() {
       if (!state) return;
       pushUndo();
       clearSelection();
+      resetAllUnitTurnBadges();
       state.turn += 1;
       if (state.mode === 'dual') {
         state.activePlayer = state.activePlayer === 'p1' ? 'p2' : 'p1';
@@ -1240,9 +1258,17 @@
         attached: incoming.attached,
         damage: incoming.damage,
         statuses: [],
+        usedAbility: Boolean(incoming.usedAbility),
+        usedAttack: Boolean(incoming.usedAttack),
       };
       p.bench[benchIdx] = outgoing
-        ? { main: outgoing.main, attached: outgoing.attached, damage: outgoing.damage }
+        ? {
+            main: outgoing.main,
+            attached: outgoing.attached,
+            damage: outgoing.damage,
+            usedAbility: Boolean(outgoing.usedAbility),
+            usedAttack: Boolean(outgoing.usedAttack),
+          }
         : null;
 
       addLog(`[${p.label}] 交換上場：「${incoming.main.card.name_tw}」進入戰鬥區`);
@@ -1389,6 +1415,22 @@
       return actions;
     }
 
+    function toggleUnitActionFlag(side, zoneType, benchIdx, flagKey) {
+      const p = getPlayer(side);
+      if (!p) return;
+      const unit = zoneType === 'active' ? p.active : p.bench[benchIdx];
+      if (!unit) return;
+      pushUndo();
+      unit[flagKey] = !Boolean(unit[flagKey]);
+      const name = unit.main.card.name_tw;
+      const actionLabel = flagKey === 'usedAbility' ? '特性' : '招式';
+      const badgeLabel = flagKey === 'usedAbility' ? '已使用特性' : '已使用招式';
+      addLog(`[${p.label}] 「${name}」${unit[flagKey] ? badgeLabel : `取消${badgeLabel}`}`);
+      clearSelection();
+      render();
+      showToast(`${p.label}「${name}」：${unit[flagKey] ? badgeLabel : `已取消${actionLabel}標示`}`);
+    }
+
     function openUnitPopover(ev, side, zoneType, benchIdx) {
       const p = getPlayer(side);
       if (!p) return;
@@ -1396,9 +1438,21 @@
       if (!unit) return;
       const label = unit.main.card.name_tw;
 
-      const actions = [
-        { label: '🔍 放大檢視主卡詳情', onClick: () => cardModal.open(unit.main.card) },
-      ];
+      const actions = [];
+
+      // 置於「放大檢視主卡詳情」上方：使用特性、使用招式
+      actions.push({
+        label: unit.usedAbility ? '✓ 取消「已使用特性」' : '✨ 使用特性',
+        onClick: () => toggleUnitActionFlag(side, zoneType, benchIdx, 'usedAbility'),
+      });
+      if (zoneType === 'active') {
+        actions.push({
+          label: unit.usedAttack ? '✓ 取消「已使用招式」' : '⚔️ 使用招式',
+          onClick: () => toggleUnitActionFlag(side, zoneType, benchIdx, 'usedAttack'),
+        });
+      }
+      actions.push({ divider: true });
+      actions.push({ label: '🔍 放大檢視主卡詳情', onClick: () => cardModal.open(unit.main.card) });
 
       if (unit.attached.length > 0) {
         actions.push({
@@ -1431,6 +1485,8 @@
                 main: p.active.main,
                 attached: p.active.attached,
                 damage: p.active.damage,
+                usedAbility: Boolean(p.active.usedAbility),
+                usedAttack: Boolean(p.active.usedAttack),
               };
               p.active = null;
               addLog(`[${p.label}] 「${label}」撤退至備戰區 ${emptyBench + 1}`);
@@ -1629,6 +1685,24 @@
       img.className = 'pokemon-card-img';
       global.DeckLoader.attachImageFallback(img, unit.main.card);
       cardWrap.appendChild(img);
+
+      if (unit.usedAbility || unit.usedAttack) {
+        const badgeStack = document.createElement('div');
+        badgeStack.className = 'unit-action-badges';
+        if (unit.usedAbility) {
+          const ab = document.createElement('span');
+          ab.className = 'unit-action-badge unit-action-badge--ability';
+          ab.textContent = '已使用特性';
+          badgeStack.appendChild(ab);
+        }
+        if (unit.usedAttack) {
+          const atk = document.createElement('span');
+          atk.className = 'unit-action-badge unit-action-badge--attack';
+          atk.textContent = '已使用招式';
+          badgeStack.appendChild(atk);
+        }
+        cardWrap.appendChild(badgeStack);
+      }
 
       if (unit.damage > 0) {
         const dmgBadge = document.createElement('span');
